@@ -1,0 +1,19 @@
+ffsop
+*.app/
+.env
+*.o
+*.a
+
+obfuscation.go
+
+# Test artifacts
+ffsop-test
+
+# Local files
+CLAUDE.local.md
+.claude/
+!.claude/settings.json
+.beads/
+.runtime/
+.worktrees/
+ffsop-sdk

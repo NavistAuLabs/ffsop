@@ -1,0 +1,23 @@
+#!/bin/sh
+# A fake Inkan for tests. seal: stdin -> "fake:" + base64. open: the request on stdin, the
+# plaintexts out, as Inkan's JSON array. What it is asked is appended to $FAKE_INKAN_LOG, a line each.
+# $FAKE_INKAN_EXIT makes open fail: 3 (nobody approved), 4 (key gone), anything else.
+case "$1" in
+seal)
+	shift
+	[ -z "$FAKE_INKAN_LOG" ] || printf 'seal %s\n' "$*" >>"$FAKE_INKAN_LOG"
+	printf 'fake:%s\n' "$(base64 | tr -d '\n')"
+	;;
+open)
+	req=$(cat)
+	[ -z "$FAKE_INKAN_LOG" ] || printf 'open %s\n' "$req" >>"$FAKE_INKAN_LOG"
+	case "${FAKE_INKAN_EXIT:-0}" in
+	0) ;;
+	3) echo '{"error":"cancelled","detail":"not approved"}' >&2; exit 3 ;;
+	4) echo '{"error":"key_invalid","detail":"no key here"}' >&2; exit 4 ;;
+	*) echo '{"error":"internal","detail":"boom"}' >&2; exit "$FAKE_INKAN_EXIT" ;;
+	esac
+	printf '%s' "$req" | sed -E 's/.*"blobs":(\[[^]]*\]).*/\1/; s/fake://g'
+	;;
+*) echo '{"error":"bad_request","detail":"usage"}' >&2; exit 2 ;;
+esac

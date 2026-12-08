@@ -1,0 +1,133 @@
+version:
+  - name: prints version
+    args: [version]
+    outPrefix: "ffsop "
+
+read:
+  - name: read password field
+    args: [read, "op://Private/Test Login/password"]
+    out: "secret123\n"
+
+  - name: read username field
+    args: [read, "op://Private/Test Login/username"]
+    out: "testuser\n"
+
+  - name: read credential field
+    args: [read, "op://Private/Test API Key/credential"]
+    out: "api-key-12345\n"
+
+  - name: read sectioned field with section path
+    args: [read, "op://Private/Test Sectioned/server/hostname"]
+    out: "example.com\n"
+
+  - name: read sectioned field without section (unambiguous)
+    args: [read, "op://Private/Test Sectioned/hostname"]
+    out: "example.com\n"
+
+  - name: vault not found
+    args: [read, "op://NoSuchVault/item/field"]
+    errSuffix: "Error: vault not found: NoSuchVault\n"
+    code: 1
+
+  - name: item not found
+    args: [read, "op://Private/NoSuchItem/field"]
+    errSuffix: "Error: item not found: NoSuchItem\n"
+    code: 1
+
+  - name: read field from item with object-valued fields
+    args: [read, "op://Private/Test Object Field/tokens/example"]
+    out: "example-token-value\n"
+
+  - name: read top-level field (no fields array)
+    args: [read, "op://Private/Test Password Item/password"]
+    out: "my-top-level-password\n"
+
+  - name: field not found
+    args: [read, "op://Private/Test Login/nosuchfield"]
+    errSuffix: "Error: field not found: nosuchfield\n"
+    code: 1
+
+  # Refs are exact-match: fields differing only by case are distinct
+  - name: case-sensitive field match (lowercase)
+    args: [read, "op://Private/Test Case Sensitive/token"]
+    out: "lowercase-value\n"
+
+  - name: case-sensitive field match (uppercase)
+    args: [read, "op://Private/Test Case Sensitive/TOKEN"]
+    out: "UPPERCASE-VALUE\n"
+
+  - name: wrong-case field not found
+    args: [read, "op://Private/Test Case Sensitive/ToKeN"]
+    errSuffix: "Error: field not found: ToKeN\n"
+    code: 1
+
+  - name: wrong-case vault not found
+    args: [read, "op://private/Test Login/password"]
+    errSuffix: "Error: vault not found: private\n"
+    code: 1
+
+  - name: wrong-case item not found
+    args: [read, "op://Private/test login/password"]
+    errSuffix: "Error: item not found: test login\n"
+    code: 1
+
+  - name: wrong-case account not found
+    args: [read, "op://WORK:Shared/Work Login/password"]
+    errSuffix: "account not found: WORK\n"
+    code: 1
+
+  # Account-qualified refs (colon syntax: account:vault/item/field)
+  - name: account-qualified ref via shorthand
+    args: [read, "op://work:Shared/Work Login/password"]
+    out: "work-secret-456\n"
+
+  - name: account-qualified ref to default account
+    args: [read, "op://my:Private/Test Login/password"]
+    out: "secret123\n"
+
+  # 4-part: vault/item/section/field (no longer ambiguous with colon syntax)
+  - name: 4-part section ref
+    args: [read, "op://Private/Test Sectioned/server/hostname"]
+    out: "example.com\n"
+
+  - name: 4-part section ref in non-default account
+    args: [read, "op://work/work/work/field"]
+    out: "my account field\n"
+
+  - name: 4-part section ref with OP_ACCOUNT
+    args: [read, "op://work/work/work/field"]
+    env:
+      OP_ACCOUNT: work
+    out: "work account field\n"
+
+  # Account-qualified refs using colon syntax
+  - name: account-qualified ref
+    args: [read, "op://work:work/work/work/field"]
+    out: "work account field\n"
+
+  - name: account-qualified ref with section
+    args: [read, "op://my:Private/Test Sectioned/server/hostname"]
+    out: "example.com\n"
+
+  # OPCLI_AUTO_ACCOUNT
+  - name: wrong account without auto-account fails
+    args: [read, "op://Shared/Work Login/password"]
+    env:
+      OP_ACCOUNT: my
+    errSuffix: "Error: vault not found: Shared\n"
+    code: 1
+
+  - name: wrong account with auto-account succeeds
+    args: [read, "op://Shared/Work Login/password"]
+    env:
+      OP_ACCOUNT: my
+      OPCLI_AUTO_ACCOUNT: "1"
+    out: "work-secret-456\n"
+
+list:
+  - name: list vaults
+    args: [list]
+    out: |
+      Vaults:
+        Private (vault-Private-uuid)
+        work (vault-work-uuid)
