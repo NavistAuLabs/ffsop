@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Rewrite every version touchpoint in ffsop atomically (count-guarded).
+
+Usage:
+    ./scripts/set-version X.Y.Z [--dry-run]
+
+Does not edit CHANGELOG.md — write release notes by hand.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SEMVER_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.]+)?$")
+
+RULES: list[tuple[str, str, str, int]] = [
+    ("VERSION", r"(?s)\A[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.]+)?\n?\Z", "{v}\n", 1),
+]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Set version across all ffsop manifests.")
+    ap.add_argument("version", help="Target semver version (e.g. 0.1.0)")
+    ap.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
+    args = ap.parse_args()
+
+    if not SEMVER_RE.match(args.version):
+        print(f"error: invalid version {args.version!r} (expected X.Y.Z)", file=sys.stderr)
+        return 2
+
+    planned: list[tuple[Path, str, str]] = []
+    errors: list[str] = []
+
+    for rel, pattern, repl_tmpl, expected in RULES:
+        path = ROOT / rel
+        if not path.exists():
+            errors.append(f"missing file: {rel}")
+            continue
+        old = path.read_text(encoding="utf-8")
+        new, count = re.subn(pattern, repl_tmpl.format(v=args.version), old)
+        if count != expected:
+            errors.append(f"{rel}: expected {expected} match(es), found {count}")
+            continue
+        planned.append((path, old, new))
+
+    if errors:
+        print("aborting before writing anything:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    for path, old, new in planned:
+        rel = path.relative_to(ROOT)
+        status = "unchanged" if old == new else ("would update" if args.dry_run else "updated")
+        print(f"{status}: {rel}")
+        if not args.dry_run and old != new:
+            path.write_text(new, encoding="utf-8")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
