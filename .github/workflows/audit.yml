@@ -42,4 +42,7 @@ jobs:
           cache: true
           cache-dependency-path: go.sum
       - name: Run govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        run: |
+          go generate
+          go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+          rm -f obfuscation.go
