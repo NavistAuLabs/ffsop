@@ -1,6 +1,6 @@
 # ffsop
 
-**Fast Find Secrets in OP** — a read-only, hardened macOS 1Password CLI that decrypts 1Password's local SQLite cache directly (~30× faster than `op`) and routes Touch ID prompts through **[inkan](https://github.com/NavistAu/inkan)**.
+**Fast Find Secrets in OP** — a read-only, hardened macOS 1Password CLI that decrypts 1Password's local SQLite cache directly (~30× faster than `op`) and routes Touch ID prompts through **[inkan](https://github.com/NavistAu/inkan)**. *(Officially "Fast Find Secrets in OP" — unofficially "for fuck's sake, `op`", born out of waiting on 1Password's official CLI.)*
 
 > **NavistAuLabs experimental fork:** `ffsop` is an intentional, hardened fork of Jeremy Schlatter's [opcli](https://github.com/jeremyschlatter/opcli). We forked it after upstream politely declined [PR #9](https://github.com/jeremyschlatter/opcli/pull/9) (Secure Enclave vault-key sealing and `inkan` integration) as out of scope for `opcli`, with encouragement to maintain a separate fork.
 

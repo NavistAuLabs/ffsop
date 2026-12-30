@@ -63,7 +63,7 @@ EOF
 
 Merging the version bump to `main` automatically triggers `.github/workflows/release.yml` when `vX.Y.Z` is not yet tagged (and the repo is public):
 
-1. Verifies `make test` on `macos-15`.
+1. Verifies `make test` on `macos-latest`.
 2. Creates the GitHub Release `vX.Y.Z` with `ffsop-vX.Y.Z-src.tar.gz` and `SHA256SUMS`.
 3. `NavistAu/homebrew-tap`'s pull-based `Sync Formulas` workflow updates `Formula/ffsop.rb` automatically within 30 minutes (or trigger manually with `gh workflow run sync-formulas.yml -R NavistAu/homebrew-tap -f formula=ffsop`).
 
